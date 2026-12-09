@@ -43,17 +43,18 @@ export const site: SiteContent = {
     {
       id: "pgwhite",
       title: "Pigeon White",
+      updated: true,
       tag: "",
       scrollMarginClass: "scroll-mt-16",
       heroBlurb:
-        "A multi-dimensional, personalized quote library with bilingual UI, multi-axis filtering, and URL-synced search.",
+        "A personalized quote library with multi-dimensional tagging, aiming for high search flexibility and a rigid structure.",
       oneLine:
-        "A **multi-dimensional, personalized quote library** ([pgwhitelib.com](https://www.pgwhitelib.com)) with bilingual UI, multi-axis filtering, and URL-synced search.",
+        "A personalized quote library ([pgwhitelib.com](https://www.pgwhitelib.com)) with multi-dimensional tagging, aiming for high search flexibility and a rigid structure.",
       mediaSide: "start",
       summaryBullets: [
-        "Built and maintained an end-to-end **quote library** in **Nuxt** and **MySQL**, with a **bilingual UI** (zh/en), **multi-axis filtering**, and **URL-synced search** for shareable queries, based on need-finding research and user interviews",
-        "Designed a **normalized MySQL schema** with **entity–translation** separation, so locale-aware content and search do not duplicate core records",
-        "Built **automated ingestion** through **WeChat Reading** agent/skill APIs to batch-export readers’ own highlights from years of reading; ongoing work toward **multi-user collaboration** and **machine-learning** recommendations",
+        "Built and maintained the library as a solo **full-stack** developer, covering research, front end, back end, database, and user testing",
+        "Designed a multi-dimensional search algorithm, with **automated ingestion** through WeChat Reading skills that batch-imports readers’ own highlights from years of reading, and an **automated tagging system** that greatly lowers the barrier to use",
+        "Built a **MySQL schema** with an **overcomplete dictionary**; ongoing work toward **community features**",
         "Special thanks to Dr. Vikash Singh for guidance.",
       ],
       media: [
@@ -129,10 +130,80 @@ export const site: SiteContent = {
   ],
   interests: [
     {
+      id: "rapid-prototyping",
+      title: "Interactive Device Design",
+      updated: true,
+      mediaSide: "start",
+      albumAspect: "16 / 9",
+      intro:
+        "A new **interactive device prototype every two weeks**, built for Cornell’s Interactive Device Design course.",
+      bullets: [
+        "Each prototype explores a different kind of interaction: **sound**, **light**, **time**, and **physical UI**",
+        "**Designed and built solo**, from ideation and prototyping to video editing",
+        "Built on a **Raspberry Pi 5** with displays, servo motors, microphones, speakers, cameras, and other sensors",
+        "Special thanks to Professor Wendy Ju for providing the materials and teaching the course.",
+      ],
+      media: [
+        {
+          type: "video",
+          src: "/media/rapid-prototyping/pi-clock.mp4",
+          poster: "/media/rapid-prototyping/pi-clock-poster.jpg",
+          alt: "PiClock: a pixel-art game on a Raspberry Pi screen where the score tells the time.",
+          caption:
+            "PiClock. A pixel-art game that tells time. The score counts the seconds, and the scene changes with the seasons, holidays, and times of day.",
+          detail: "",
+        },
+        {
+          type: "video",
+          src: "/media/rapid-prototyping/texas-holdem.mp4",
+          poster: "/media/rapid-prototyping/texas-holdem-poster.jpg",
+          alt: "A Raspberry Pi that reads playing cards through a camera and plays Texas Hold'em by voice.",
+          caption:
+            "Texas Hold’em Pi. It reads the cards through a camera and plays a hand with you by voice.",
+          detail: "",
+        },
+        {
+          type: "video",
+          src: "/media/rapid-prototyping/patroller.mp4",
+          poster: "/media/rapid-prototyping/patroller-poster.jpg",
+          alt: "The Patroller: a cardboard robot that walks a drink over on two servos.",
+          caption:
+            "The Patroller. A two-servo robot modeled on the Patroller from Identity V. It walks a drink over and stops about 20 cm in front of you.",
+          detail: "",
+        },
+        {
+          type: "video",
+          src: "/media/rapid-prototyping/fortune-teller.mp4",
+          poster: "/media/rapid-prototyping/fortune-teller-poster.jpg",
+          alt: "Fortune Teller: a Raspberry Pi that counts animals on a live wildlife stream and draws a tarot card.",
+          caption:
+            "Fortune Teller. At night in New York, it watches a live stream of a watering hole below Mount Kilimanjaro, identifies and counts the animals with YOLO, and turns the count into a daily tarot reading.",
+          detail: "",
+        },
+        {
+          type: "video",
+          src: "/media/rapid-prototyping/multi-user-game.mp4",
+          poster: "/media/rapid-prototyping/multi-user-game-poster.jpg",
+          alt: "Three players at a table playing a whack-a-mole game on a laptop through Raspberry Pi controls.",
+          caption:
+            "Multi-User Pi Game. A whack-a-mole game for three players: one controls the light, one the strike, and one the movement.",
+          detail: "",
+        },
+        {
+          type: "video",
+          src: "/media/rapid-prototyping/bwave.mp4",
+          poster: "/media/rapid-prototyping/bwave-poster.jpg",
+          alt: "B'Wave by Pi: a Raspberry Pi drives motors that raise playing cards for a magic trick.",
+          caption:
+            "B’Wave by Pi. A Raspberry Pi drives eight motors to perform a magic trick: three reveals with four playing cards.",
+          detail: "",
+        },
+      ],
+    },
+    {
       id: "print-3d",
       title: "3D Printing",
-      heroLabel: "3D printing",
-      mediaSide: "start",
+      mediaSide: "end",
       scrollMarginClass: "scroll-mt-16",
       sections: [
         {
@@ -239,68 +310,9 @@ export const site: SiteContent = {
       ],
     },
     {
-      id: "rapid-prototyping",
-      title: "Rapid Prototyping",
-      heroLabel: "Rapid prototyping",
-      mediaSide: "end",
-      albumAspect: "16 / 9",
-      intro:
-        "A new **interactive device prototype every two weeks**, built for Cornell’s Interactive Device Design course.",
-      bullets: [
-        "Each prototype explores a different kind of interaction: **sound**, **light**, **time**, and **physical UI**",
-        "**Designed and built solo**, from ideation and prototyping to video editing",
-        "Built on a **Raspberry Pi 5** with sensors, displays, and servos. Materials were provided by Cornell Tech, with guidance from Professor Wendy Ju, the course instructor.",
-      ],
-      media: [
-        {
-          type: "video",
-          src: "/media/rapid-prototyping/pi-clock.mp4",
-          poster: "/media/rapid-prototyping/pi-clock-poster.jpg",
-          alt: "PiClock: a pixel-art game on a Raspberry Pi screen where the score tells the time.",
-          caption:
-            "PiClock. A pixel-art game that tells time. The score counts the seconds, and the scene changes with the seasons, holidays, and times of day.",
-          detail: "",
-        },
-        {
-          type: "video",
-          src: "/media/rapid-prototyping/texas-holdem.mp4",
-          poster: "/media/rapid-prototyping/texas-holdem-poster.jpg",
-          alt: "A Raspberry Pi that reads playing cards through a camera and plays Texas Hold'em by voice.",
-          caption:
-            "Texas Hold’em Pi. It reads the cards through a camera and plays a hand with you by voice.",
-          detail: "",
-        },
-        {
-          type: "video",
-          src: "/media/rapid-prototyping/patroller.mp4",
-          poster: "/media/rapid-prototyping/patroller-poster.jpg",
-          alt: "The Patroller: a cardboard robot that walks a drink over on two servos.",
-          caption:
-            "The Patroller. A two-servo robot modeled on the Patroller from Identity V. It walks a drink over and stops about 20 cm in front of you.",
-          detail: "",
-        },
-        {
-          type: "image",
-          src: "/media/rapid-prototyping/patroller-build.jpg",
-          alt: "The Patroller mid-build: a cardboard box body with two cardboard legs, wired to a Raspberry Pi.",
-          caption:
-            "The Patroller mid-build. A cardboard body with two servo-driven legs, wired to the Raspberry Pi.",
-          detail: "",
-        },
-        {
-          type: "image",
-          src: "/media/rapid-prototyping/patroller-sensor.jpg",
-          alt: "A SparkFun distance sensor taped to the front of the Patroller's cardboard body.",
-          caption:
-            "The distance sensor taped to the front. It tells the Patroller when to stop.",
-          detail: "",
-        },
-      ],
-    },
-    {
       id: "ai-ethics",
-      title: "Research on AI in education (AIED)",
-      heroLabel: "AI in education (AIED)",
+      title: "Research on AI in Education (AIED)",
+      heroLabel: "AI in Education (AIED)",
       mediaSide: "start",
       layout: "compact",
       albumAspect: "16 / 9",
@@ -366,12 +378,11 @@ export const site: SiteContent = {
     },
     {
       id: "figma-app",
-      title: "Reuse, Reduce, Recycle",
-      heroLabel: "Human-Computer Interaction (HCI)",
+      title: "Human-Computer Interaction (HCI)",
       mediaSide: "end",
       albumAspect: "1241 / 1021",
       intro:
-        "A marketplace app for the Vanderbilt campus community.",
+        "Reuse, Reduce, Recycle, a marketplace app for the Vanderbilt campus community.",
       bullets: [
         "Unified Vanderbilt gold color scheme",
         "Share calendar function that supports **batch sharing**. This addresses the **pain point** of traditional text-based calendar sharing",

@@ -21,6 +21,8 @@ export type FeaturedProject = {
   tag: string;
   oneLine: string;
   heroBlurb?: string;
+  /** Adds "(updated)" after the link in the hero list. */
+  updated?: boolean;
   mediaSide: "start" | "end";
   summaryBullets: string[];
   summaryNote?: string;
@@ -41,6 +43,8 @@ export type CompactEntry = {
   title: string;
   /** Short link text in the hero's "Other interests" list. Defaults to `title`. */
   heroLabel?: string;
+  /** Adds "(updated)" after the link in the hero list. */
+  updated?: boolean;
   tag?: string;
   mediaSide: "start" | "end";
   heroBlurb?: string;

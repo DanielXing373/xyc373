@@ -123,6 +123,7 @@ export function Hero() {
                     className="font-display text-lg text-accent underline underline-offset-2 md:text-[1.2rem]"
                   >
                     {project.title}
+                    {project.updated ? " (updated)" : null}
                   </a>
                   <p className="select-text text-base leading-relaxed text-ink">
                     <LinkedText
@@ -142,6 +143,7 @@ export function Hero() {
                 <li key={entry.id}>
                   <a href={`#${entry.id}`} className="text-accent underline underline-offset-2">
                     {entry.heroLabel ?? entry.title}
+                    {entry.updated ? " (updated)" : null}
                   </a>
                 </li>
               ))}
