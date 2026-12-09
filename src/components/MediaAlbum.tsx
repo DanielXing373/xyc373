@@ -1,6 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState, type RefObject } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type RefObject,
+} from "react";
 import { flushSync } from "react-dom";
 import type { MediaItem } from "@/content/types";
 import { LinkedText } from "./LinkedText";
@@ -16,6 +24,50 @@ type ZoomState = {
 };
 
 const RESET_ZOOM: ZoomState = { scale: 1, x: 0, y: 0 };
+const DOUBLE_TAP_ZOOM = 2.5;
+const SWIPE_MIN_PX = 48;
+
+/** Only one sound-on video plays at a time across the whole page. */
+let activeSoundVideo: HTMLVideoElement | null = null;
+
+function claimPlayback(video: HTMLVideoElement) {
+  if (activeSoundVideo && activeSoundVideo !== video && !activeSoundVideo.paused) {
+    activeSoundVideo.pause();
+  }
+  activeSoundVideo = video;
+}
+
+const preloaded = new Set<string>();
+
+/** Warm the browser cache for a neighbouring slide so switching feels instant. */
+function preloadItem(item: MediaItem | undefined) {
+  if (!item || typeof window === "undefined") {
+    return;
+  }
+  const src = item.type === "image" ? item.src : item.poster;
+  if (!src || preloaded.has(src)) {
+    return;
+  }
+  preloaded.add(src);
+  const image = new Image();
+  image.decoding = "async";
+  image.src = src;
+}
+
+const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
+
+function prefersReducedMotion() {
+  return window.matchMedia(REDUCED_MOTION).matches;
+}
+
+function subscribeReducedMotion(onChange: () => void) {
+  const query = window.matchMedia(REDUCED_MOTION);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
+const FOCUSABLE =
+  'button:not([disabled]), [href], video[controls], [tabindex]:not([tabindex="-1"])';
 
 type PlaybackHandoff = {
   id: number;
@@ -53,6 +105,11 @@ export function MediaAlbum({
   const mediaBoxRef = useRef<HTMLDivElement>(null);
   const pageVideoRef = useRef<HTMLVideoElement>(null);
   const lightboxVideoRef = useRef<HTMLVideoElement>(null);
+  const enlargeButtonRef = useRef<HTMLButtonElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const swipeRef = useRef<{ pointerId: number; x: number; y: number } | null>(null);
+  const lastTapRef = useRef<{ time: number; x: number; y: number } | null>(null);
   const expandedRef = useRef(false);
   const handoffIdRef = useRef(0);
   const dragRef = useRef<{
@@ -72,8 +129,21 @@ export function MediaAlbum({
   const playing = Boolean(current && playingSrc === current.src);
 
   const applyZoom = useCallback((next: ZoomState) => {
-    zoomRef.current = next;
-    setZoom(next);
+    // Keep the zoomed media inside the stage so it can never be dragged off-screen.
+    let clamped = next;
+    const box = mediaBoxRef.current;
+    const stage = stageRef.current;
+    if (box && stage && next.scale > 1) {
+      const limitX = Math.max(0, (box.offsetWidth * next.scale - stage.clientWidth) / 2);
+      const limitY = Math.max(0, (box.offsetHeight * next.scale - stage.clientHeight) / 2);
+      clamped = {
+        scale: next.scale,
+        x: Math.min(limitX, Math.max(-limitX, next.x)),
+        y: Math.min(limitY, Math.max(-limitY, next.y)),
+      };
+    }
+    zoomRef.current = clamped;
+    setZoom(clamped);
   }, []);
 
   const resetZoom = useCallback(() => {
@@ -184,6 +254,9 @@ export function MediaAlbum({
 
   const go = useCallback(
     (direction: -1 | 1) => {
+      if (count < 2) {
+        return;
+      }
       setIndex((value) => (value + direction + count) % count);
       setPlayingSrc(null);
       setHandoff(null);
@@ -192,11 +265,40 @@ export function MediaAlbum({
     [count, resetZoom],
   );
 
+  const warmNeighbours = useCallback(() => {
+    if (count < 2) {
+      return;
+    }
+    preloadItem(items[(index + 1) % count]);
+    preloadItem(items[(index - 1 + count) % count]);
+  }, [count, index, items]);
+
+  // After the visitor has moved once, keep the next/previous slides warm.
+  const interactedRef = useRef(false);
+  useEffect(() => {
+    if (interactedRef.current) {
+      warmNeighbours();
+    }
+  }, [warmNeighbours]);
+
+  const onAlbumIntent = useCallback(() => {
+    interactedRef.current = true;
+    warmNeighbours();
+  }, [warmNeighbours]);
+
+  const wasExpandedRef = useRef(false);
   useEffect(() => {
     expandedRef.current = expanded;
     if (!expanded) {
       resetZoom();
     }
+    // Move focus into the dialog on open, and back to the button that opened it on close.
+    if (expanded) {
+      closeButtonRef.current?.focus({ preventScroll: true });
+    } else if (wasExpandedRef.current) {
+      enlargeButtonRef.current?.focus({ preventScroll: true });
+    }
+    wasExpandedRef.current = expanded;
   }, [expanded, resetZoom]);
 
   useEffect(() => {
@@ -234,6 +336,31 @@ export function MediaAlbum({
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         closeLightbox();
+        return;
+      }
+      if (event.key === "Tab") {
+        // Keep keyboard focus inside the open lightbox.
+        const dialog = dialogRef.current;
+        const focusables = dialog
+          ? Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE))
+          : [];
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (!first || !last) {
+          return;
+        }
+        const active = document.activeElement;
+        if (event.shiftKey && (active === first || !dialog?.contains(active))) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && (active === last || !dialog?.contains(active))) {
+          event.preventDefault();
+          first.focus();
+        }
+        return;
+      }
+      if (event.metaKey || event.ctrlKey || event.altKey) {
+        return;
       }
       if (event.key === "ArrowLeft") {
         event.preventDefault();
@@ -243,6 +370,18 @@ export function MediaAlbum({
         event.preventDefault();
         go(1);
       }
+      if (event.key === "+" || event.key === "=") {
+        event.preventDefault();
+        stepZoom(ZOOM_STEP);
+      }
+      if (event.key === "-" || event.key === "_") {
+        event.preventDefault();
+        stepZoom(-ZOOM_STEP);
+      }
+      if (event.key === "0") {
+        event.preventDefault();
+        resetZoom();
+      }
     };
 
     window.addEventListener("keydown", onKey);
@@ -250,7 +389,7 @@ export function MediaAlbum({
       document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", onKey);
     };
-  }, [closeLightbox, expanded, go]);
+  }, [closeLightbox, expanded, go, resetZoom, stepZoom]);
 
   useEffect(() => {
     if (!expanded) {
@@ -367,11 +506,65 @@ export function MediaAlbum({
       : variant === "slides"
         ? `relative aspect-video w-full overflow-hidden ${stageFill}`
         : variant === "entry"
-          ? `relative h-[78svh] overflow-hidden ${stageFill}`
-          : `relative h-[82svh] overflow-hidden ${stageFill}`;
+          ? // Phones: size the frame to the media instead of a tall, mostly empty box.
+            `relative aspect-[4/5] overflow-hidden md:aspect-auto md:h-[78svh] ${stageFill}`
+          : `relative aspect-[4/3] overflow-hidden md:aspect-auto md:h-[82svh] ${stageFill}`;
+
+  const beginSwipe = (event: React.PointerEvent<HTMLElement>) => {
+    if (swipeRef.current) {
+      // A second finger means pinch, not swipe.
+      swipeRef.current = null;
+      return;
+    }
+    if (
+      event.pointerType !== "touch" ||
+      count < 2 ||
+      zoomRef.current.scale > 1 ||
+      pinchRef.current ||
+      isMediaChromeHit(event.target, event.clientY)
+    ) {
+      swipeRef.current = null;
+      return;
+    }
+    swipeRef.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY };
+  };
+
+  /** Returns true when the gesture was a horizontal swipe that changed slides. */
+  const finishSwipe = (event: React.PointerEvent<HTMLElement>) => {
+    const swipe = swipeRef.current;
+    swipeRef.current = null;
+    if (
+      !swipe ||
+      swipe.pointerId !== event.pointerId ||
+      event.type === "pointercancel" ||
+      pinchRef.current
+    ) {
+      return false;
+    }
+    const dx = event.clientX - swipe.x;
+    const dy = event.clientY - swipe.y;
+    if (Math.abs(dx) < SWIPE_MIN_PX || Math.abs(dx) < Math.abs(dy) * 1.5) {
+      return false;
+    }
+    onAlbumIntent();
+    go(dx < 0 ? 1 : -1);
+    return true;
+  };
+
+  const toggleZoomAt = (clientX: number, clientY: number) => {
+    if (zoomRef.current.scale > 1) {
+      resetZoom();
+    } else {
+      zoomToward(clientX, clientY, DOUBLE_TAP_ZOOM);
+    }
+  };
 
   const startPan = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (event.button !== 0 || zoomRef.current.scale <= 1 || pinchRef.current) {
+    if (event.button !== 0 || pinchRef.current) {
+      return;
+    }
+    if (zoomRef.current.scale <= 1) {
+      beginSwipe(event);
       return;
     }
     if (isMediaChromeHit(event.target, event.clientY)) {
@@ -410,13 +603,37 @@ export function MediaAlbum({
   };
 
   const endPan = (event: React.PointerEvent<HTMLDivElement>) => {
+    const swiped = finishSwipe(event);
     const drag = dragRef.current;
-    if (!drag || drag.pointerId !== event.pointerId) {
+    const moved = Boolean(drag && drag.pointerId === event.pointerId && drag.moved);
+    if (drag && drag.pointerId === event.pointerId) {
+      dragRef.current = null;
+      if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+        event.currentTarget.releasePointerCapture(event.pointerId);
+      }
+    }
+
+    // Double-tap to zoom on touch screens (mouse uses onDoubleClick).
+    if (
+      event.pointerType !== "touch" ||
+      event.type !== "pointerup" ||
+      swiped ||
+      moved ||
+      current.type !== "image"
+    ) {
       return;
     }
-    dragRef.current = null;
-    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-      event.currentTarget.releasePointerCapture(event.pointerId);
+    const now = event.timeStamp;
+    const last = lastTapRef.current;
+    if (
+      last &&
+      now - last.time < 320 &&
+      Math.hypot(event.clientX - last.x, event.clientY - last.y) < 32
+    ) {
+      lastTapRef.current = null;
+      toggleZoomAt(event.clientX, event.clientY);
+    } else {
+      lastTapRef.current = { time: now, x: event.clientX, y: event.clientY };
     }
   };
 
@@ -434,8 +651,11 @@ export function MediaAlbum({
         aria-labelledby={labelId}
         aria-roledescription="carousel"
         tabIndex={0}
+        onPointerEnter={onAlbumIntent}
+        onFocus={onAlbumIntent}
         onKeyDown={(event) => {
-          if (expanded) {
+          // Leave arrow keys to the video's own seek controls.
+          if (expanded || event.target instanceof HTMLVideoElement) {
             return;
           }
           if (event.key === "ArrowLeft") {
@@ -449,7 +669,7 @@ export function MediaAlbum({
         }}
       >
         <div
-          className={stageClass}
+          className={`${stageClass} ${count > 1 ? "touch-pan-y" : ""}`}
           style={
             maxHeight
               ? { height: maxHeight, minHeight: maxHeight }
@@ -457,6 +677,9 @@ export function MediaAlbum({
                 ? { aspectRatio: aspect }
                 : undefined
           }
+          onPointerDown={beginSwipe}
+          onPointerUp={finishSwipe}
+          onPointerCancel={finishSwipe}
         >
           <div className="absolute inset-0 flex items-center justify-center overflow-hidden">
             {failed ? (
@@ -476,22 +699,39 @@ export function MediaAlbum({
                   onError={() => setFailedSrc(current.src)}
                 />
               </div>
+            ) : current.type === "animation" ? (
+              <div
+                className={`h-full w-full min-h-0 min-w-0 ${expanded ? "invisible" : ""}`}
+                aria-hidden={expanded}
+              >
+                <AnimationClip
+                  key={current.src}
+                  item={current}
+                  active={!expanded}
+                  onError={() => setFailedSrc(current.src)}
+                />
+              </div>
             ) : (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 key={frameSrc}
                 src={frameSrc}
                 alt={current.alt}
+                loading="lazy"
+                decoding="async"
+                onError={() => setFailedSrc(current.src)}
                 className="h-full w-full object-contain"
               />
             )}
           </div>
 
           <button
+            ref={enlargeButtonRef}
             type="button"
             className="absolute top-3 right-3 z-10 flex min-h-11 min-w-11 items-center justify-center rounded-sm bg-paper-raised/90 text-ink hover:bg-paper-raised"
             onClick={openLightbox}
-            aria-label="Enlarge"
+            aria-label={`Enlarge ${title} media`}
+            title="Enlarge"
           >
             <FullscreenIcon />
           </button>
@@ -502,7 +742,8 @@ export function MediaAlbum({
                 type="button"
                 className="absolute top-1/2 left-2 z-10 flex min-h-11 min-w-11 -translate-y-1/2 items-center justify-center rounded-full bg-paper-raised/90 text-xl text-ink hover:bg-paper-raised"
                 onClick={() => go(-1)}
-                aria-label="Previous"
+                aria-label={`Previous ${title} media`}
+                title="Previous (←)"
               >
                 ‹
               </button>
@@ -510,7 +751,8 @@ export function MediaAlbum({
                 type="button"
                 className="absolute top-1/2 right-2 z-10 flex min-h-11 min-w-11 -translate-y-1/2 items-center justify-center rounded-full bg-paper-raised/90 text-xl text-ink hover:bg-paper-raised"
                 onClick={() => go(1)}
-                aria-label="Next"
+                aria-label={`Next ${title} media`}
+                title="Next (→)"
               >
                 ›
               </button>
@@ -528,7 +770,8 @@ export function MediaAlbum({
 
       {expanded ? (
         <div
-          className="fixed inset-0 z-[70] flex flex-col bg-ink/90 p-4 md:p-8"
+          ref={dialogRef}
+          className="lightbox-backdrop fixed inset-0 z-[70] flex flex-col overscroll-contain bg-ink/90 p-4 md:p-8"
           role="dialog"
           aria-modal="true"
           aria-labelledby={`${labelId}-zoom-title`}
@@ -551,8 +794,10 @@ export function MediaAlbum({
                 onReset={resetZoom}
               />
               <button
+                ref={closeButtonRef}
                 type="button"
-                className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-sm bg-paper-raised px-3 text-sm text-ink"
+                className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-sm bg-paper-raised px-3 text-sm text-ink hover:bg-white"
+                title="Close (Esc)"
                 onClick={(event) => {
                   event.stopPropagation();
                   closeLightbox();
@@ -565,12 +810,13 @@ export function MediaAlbum({
               {count > 1 ? (
                 <button
                   type="button"
-                  className="flex size-14 shrink-0 items-center justify-center rounded-full bg-paper-raised text-3xl leading-none text-ink md:size-16 md:text-4xl"
+                  className="flex size-11 shrink-0 items-center justify-center rounded-full bg-paper-raised text-2xl leading-none text-ink hover:bg-white sm:size-14 sm:text-3xl md:size-16 md:text-4xl"
                   onClick={(event) => {
                     event.stopPropagation();
                     go(-1);
                   }}
                   aria-label="Previous"
+                  title="Previous (←)"
                 >
                   ‹
                 </button>
@@ -581,18 +827,31 @@ export function MediaAlbum({
               >
                 <div
                   ref={mediaBoxRef}
-                  className={`relative h-fit w-fit max-h-full max-w-full ${zoom.scale > 1 ? "cursor-grab" : ""}`}
+                  className={`relative h-fit w-fit max-h-full max-w-full ${zoom.scale > 1 ? "cursor-grab active:cursor-grabbing" : current.type === "image" ? "cursor-zoom-in" : ""} ${current.type === "image" ? "touch-none" : ""}`}
                   style={{
                     transform: `translate(${zoom.x}px, ${zoom.y}px) scale(${zoom.scale})`,
                     transformOrigin: "center center",
                   }}
                   onClick={(event) => event.stopPropagation()}
+                  onDoubleClick={(event) => {
+                    if (current.type === "image") {
+                      toggleZoomAt(event.clientX, event.clientY);
+                    }
+                  }}
                   onPointerDown={startPan}
                   onPointerMove={movePan}
                   onPointerUp={endPan}
                   onPointerCancel={endPan}
                 >
-                  {current.type === "video" ? (
+                  {current.type === "animation" ? (
+                    <AnimationClip
+                      key={current.src}
+                      item={current}
+                      active
+                      fit="contain"
+                      onError={() => setFailedSrc(current.src)}
+                    />
+                  ) : current.type === "video" ? (
                     <VideoPreview
                       item={current}
                       started={playing}
@@ -617,12 +876,13 @@ export function MediaAlbum({
               {count > 1 ? (
                 <button
                   type="button"
-                  className="flex size-14 shrink-0 items-center justify-center rounded-full bg-paper-raised text-3xl leading-none text-ink md:size-16 md:text-4xl"
+                  className="flex size-11 shrink-0 items-center justify-center rounded-full bg-paper-raised text-2xl leading-none text-ink hover:bg-white sm:size-14 sm:text-3xl md:size-16 md:text-4xl"
                   onClick={(event) => {
                     event.stopPropagation();
                     go(1);
                   }}
                   aria-label="Next"
+                  title="Next (→)"
                 >
                   ›
                 </button>
@@ -630,7 +890,7 @@ export function MediaAlbum({
             </div>
             <div
               id={`${labelId}-zoom-title`}
-              className="mt-3 w-max max-w-[min(72rem,calc(100%-2rem))] shrink-0 self-start pb-1 pl-14 text-paper-raised md:pl-16"
+              className="mt-3 max-w-[min(72rem,calc(100%-2rem))] shrink-0 self-start pb-1 text-paper-raised sm:w-max sm:pl-14 md:pl-16"
               onClick={(event) => event.stopPropagation()}
               onMouseDown={(event) => event.stopPropagation()}
             >
@@ -805,7 +1065,10 @@ function VideoPreview({
         playsInline
         aria-label={item.alt}
         onError={onError}
-        onPlay={onStart}
+        onPlay={(event) => {
+          claimPlayback(event.currentTarget);
+          onStart();
+        }}
         onLoadedMetadata={(event) => {
           const video = event.currentTarget;
           if (
@@ -851,6 +1114,73 @@ function VideoPreview({
   );
 }
 
+/**
+ * A short silent loop (the lightweight replacement for a GIF). It plays only while
+ * on screen, and waits for a tap when the visitor prefers reduced motion.
+ */
+function AnimationClip({
+  item,
+  active,
+  onError,
+  fit = "fill",
+}: {
+  item: MediaItem;
+  active: boolean;
+  onError: () => void;
+  fit?: "fill" | "contain";
+}) {
+  const ref = useRef<HTMLVideoElement>(null);
+  const reduced = useSyncExternalStore(
+    subscribeReducedMotion,
+    prefersReducedMotion,
+    () => false,
+  );
+
+  useEffect(() => {
+    const video = ref.current;
+    if (!video) {
+      return;
+    }
+    if (!active || reduced) {
+      video.pause();
+      return;
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) {
+          void video.play().catch(() => {});
+        } else {
+          video.pause();
+        }
+      },
+      { threshold: 0.2 },
+    );
+    observer.observe(video);
+    return () => observer.disconnect();
+  }, [active, reduced]);
+
+  return (
+    <video
+      ref={ref}
+      className={
+        fit === "contain"
+          ? "lightbox-media block object-contain"
+          : "h-full w-full object-contain"
+      }
+      poster={item.poster}
+      muted
+      loop
+      playsInline
+      controls={reduced}
+      preload={reduced ? "none" : "auto"}
+      aria-label={item.alt}
+      onError={onError}
+    >
+      <source src={item.src} type="video/mp4" />
+    </video>
+  );
+}
+
 function Caption({
   item,
   index,
@@ -872,7 +1202,7 @@ function Caption({
 
   return (
     <p
-      className={`font-sans text-sm ${body} ${light ? "w-max max-w-full whitespace-nowrap" : ""}`}
+      className={`font-sans text-sm ${body} ${light ? "max-w-full sm:w-max sm:whitespace-nowrap" : ""}`}
     >
       <span className={`tabular-nums ${muted}`}>
         {index + 1}/{count}
@@ -908,7 +1238,7 @@ function FailedFrame({ item }: { item: MediaItem }) {
       aria-label={`${item.alt} Media did not load.`}
     >
       <p className="rounded-sm bg-accent px-2 py-1 text-xs tracking-wide text-paper-raised uppercase">
-        {item.type === "video" ? "Video unavailable" : "Image unavailable"}
+        {item.type === "image" ? "Image unavailable" : "Video unavailable"}
       </p>
       <p className="max-w-md text-base text-ink">{item.caption}</p>
       <p className="max-w-md text-sm text-ink-muted">{item.detail}</p>

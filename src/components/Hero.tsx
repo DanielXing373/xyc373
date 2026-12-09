@@ -138,26 +138,13 @@ export function Hero() {
           <div>
             <HeroEyebrow href="#interests">Other interests</HeroEyebrow>
             <ul className="mt-3 space-y-1.5">
-              <li>
-                <a href="#print-3d" className="text-accent underline underline-offset-2">
-                  3D printing
-                </a>
-              </li>
-              <li>
-                <a href="#rapid-prototyping" className="text-accent underline underline-offset-2">
-                  Rapid prototyping
-                </a>
-              </li>
-              <li>
-                <a href="#ai-ethics" className="text-accent underline underline-offset-2">
-                  AI in education (AIED)
-                </a>
-              </li>
-              <li>
-                <a href="#figma-app" className="text-accent underline underline-offset-2">
-                  Human-Computer Interaction (HCI)
-                </a>
-              </li>
+              {site.interests.map((entry) => (
+                <li key={entry.id}>
+                  <a href={`#${entry.id}`} className="text-accent underline underline-offset-2">
+                    {entry.heroLabel ?? entry.title}
+                  </a>
+                </li>
+              ))}
             </ul>
           </div>
         </div>

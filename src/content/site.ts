@@ -104,6 +104,7 @@ export const site: SiteContent = {
         {
           type: "video",
           src: "/media/vr/01.mp4",
+          poster: "/media/vr/01-poster.jpg",
           alt: "The waiting lobby at the start of a DeathSpire Codex match.",
           caption: "The waiting lobby at the start of a match.",
           detail: "",
@@ -111,6 +112,7 @@ export const site: SiteContent = {
         {
           type: "video",
           src: "/media/vr/03.mp4",
+          poster: "/media/vr/03-poster.jpg",
           alt: "A prototype that evolved into the card refresh logic in DeathSpire Codex.",
           caption: "A prototype that evolved into the card refresh logic.",
           detail: "",
@@ -129,6 +131,7 @@ export const site: SiteContent = {
     {
       id: "print-3d",
       title: "3D Printing",
+      heroLabel: "3D printing",
       mediaSide: "start",
       scrollMarginClass: "scroll-mt-16",
       sections: [
@@ -238,6 +241,7 @@ export const site: SiteContent = {
     {
       id: "rapid-prototyping",
       title: "Rapid Prototyping",
+      heroLabel: "Rapid prototyping",
       mediaSide: "end",
       albumAspect: "16 / 9",
       intro:
@@ -296,6 +300,7 @@ export const site: SiteContent = {
     {
       id: "ai-ethics",
       title: "Research on AI in education (AIED)",
+      heroLabel: "AI in education (AIED)",
       mediaSide: "start",
       layout: "compact",
       albumAspect: "16 / 9",
@@ -362,6 +367,7 @@ export const site: SiteContent = {
     {
       id: "figma-app",
       title: "Reuse, Reduce, Recycle",
+      heroLabel: "Human-Computer Interaction (HCI)",
       mediaSide: "end",
       albumAspect: "1241 / 1021",
       intro:
@@ -444,45 +450,51 @@ export const site: SiteContent = {
           detail: "",
         },
         {
-          type: "image",
-          src: "/media/intern-1/auto-chess-battle.gif",
+          type: "animation",
+          src: "/media/intern-1/auto-chess-battle.mp4",
+          poster: "/media/intern-1/auto-chess-battle-poster.jpg",
           alt: "Auto chess battle in Where Winds Meet.",
           caption:
             "Auto Chess Mode. It received over **80%** positive reviews after launch.",
           detail: "",
         },
         {
-          type: "image",
-          src: "/media/intern-1/auto-chess-shop.gif",
+          type: "animation",
+          src: "/media/intern-1/auto-chess-shop.mp4",
+          poster: "/media/intern-1/auto-chess-shop-poster.jpg",
           alt: "Auto chess shop, bench, and unit placement.",
           caption:
             "Auto Chess Mode. It received over **80%** positive reviews after launch.",
           detail: "",
         },
         {
-          type: "image",
-          src: "/media/intern-1/winged-combat.gif",
+          type: "animation",
+          src: "/media/intern-1/winged-combat.mp4",
+          poster: "/media/intern-1/winged-combat-poster.jpg",
           alt: "Combat against winged enemies in Where Winds Meet.",
           caption: "Multiplayer Boss Mode.",
           detail: "",
         },
         {
-          type: "image",
-          src: "/media/intern-1/wind-rises.gif",
+          type: "animation",
+          src: "/media/intern-1/wind-rises.mp4",
+          poster: "/media/intern-1/wind-rises-poster.jpg",
           alt: "Wind Rises boss fight in Where Winds Meet.",
           caption: "Multiplayer Boss Mode.",
           detail: "",
         },
         {
-          type: "image",
-          src: "/media/intern-1/four-symbols-raid.gif",
+          type: "animation",
+          src: "/media/intern-1/four-symbols-raid.mp4",
+          poster: "/media/intern-1/four-symbols-raid-poster.jpg",
           alt: "Four Symbols array multiplayer boss mechanic.",
           caption: "Multiplayer Boss Mode.",
           detail: "",
         },
         {
-          type: "image",
-          src: "/media/intern-1/star-absorb.gif",
+          type: "animation",
+          src: "/media/intern-1/star-absorb.mp4",
+          poster: "/media/intern-1/star-absorb-poster.jpg",
           alt: "Star-Absorbing Art boss mechanic in Where Winds Meet.",
           caption: "Multiplayer Boss Mode.",
           detail: "",

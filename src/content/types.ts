@@ -1,8 +1,14 @@
-export type MediaType = "image" | "video";
+/**
+ * - image: a still (jpg/png).
+ * - video: a clip with sound; shows a play button and loads only when played.
+ * - animation: a short silent loop (MP4 instead of a GIF); plays by itself while on screen.
+ */
+export type MediaType = "image" | "video" | "animation";
 
 export type MediaItem = {
   type: MediaType;
   src: string;
+  /** For video/animation: a still shown before the clip loads (`name-poster.jpg`). */
   poster?: string;
   alt: string;
   caption: string;
@@ -33,6 +39,8 @@ export type EntrySection = {
 export type CompactEntry = {
   id: string;
   title: string;
+  /** Short link text in the hero's "Other interests" list. Defaults to `title`. */
+  heroLabel?: string;
   tag?: string;
   mediaSide: "start" | "end";
   heroBlurb?: string;

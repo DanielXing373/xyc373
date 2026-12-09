@@ -29,6 +29,9 @@ html {
   background: var(--paper);
   color: var(--ink);
   scroll-behavior: smooth;
+  /* Opening the lightbox hides the scrollbar; reserve its space so the page does not jump. */
+  scrollbar-gutter: stable;
+  -webkit-tap-highlight-color: transparent;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -238,6 +241,16 @@ body {
   .hero-portrait img {
     width: 9.5rem;
     height: 12.625rem;
+  }
+}
+
+.lightbox-backdrop {
+  animation: lightbox-in 160ms ease-out;
+}
+
+@keyframes lightbox-in {
+  from {
+    opacity: 0;
   }
 }
 
