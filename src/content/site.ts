@@ -138,7 +138,7 @@ export const site: SiteContent = {
       intro:
         "A new **interactive device prototype every two weeks**, built for Cornell’s Interactive Device Design course.",
       bullets: [
-        "Each prototype explores a different kind of interaction: **sound**, **light**, **time**, and **physical UI**",
+        "Explored diverse applications of interactive device design through projects in **video games**, **board games**, **basic robotics**, **tarot reading**, and **magic tricks**.",
         "**Designed and built solo**, from ideation and prototyping to video editing",
         "Built on a **Raspberry Pi 5** with displays, servo motors, microphones, speakers, cameras, and other sensors",
         "Special thanks to Professor Wendy Ju for providing the materials and teaching the course.",
