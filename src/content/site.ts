@@ -47,31 +47,48 @@ export const site: SiteContent = {
       tag: "",
       scrollMarginClass: "scroll-mt-16",
       heroBlurb:
-        "A personalized quote library with multi-dimensional tagging, aiming for high search flexibility and a rigid structure.",
+        "A searchable library that automatically organizes highlights from WeChat Reading.",
       oneLine:
-        "A personalized quote library ([pgwhitelib.com](https://www.pgwhitelib.com)) with multi-dimensional tagging, aiming for high search flexibility and a rigid structure.",
+        "Readers can save years of highlights in WeChat Reading and still struggle to find a passage. [Pigeon White](https://www.pgwhitelib.com) organizes those highlights automatically so readers can search by context even when they forget the exact wording.",
       mediaSide: "start",
       summaryBullets: [
-        "Built and maintained the library as a solo **full-stack** developer, covering research, front end, back end, database, and user testing",
-        "Designed a multi-dimensional search algorithm, with **automated ingestion** through WeChat Reading skills that batch-imports readers’ own highlights from years of reading, and an **automated tagging system** that greatly lowers the barrier to use",
-        "Built a **MySQL schema** with an **overcomplete dictionary**; ongoing work toward **community features**",
+        "Built the **full-stack application** independently, from the MySQL database to the bilingual search interface",
+        "Launched **batch import from WeChat Reading** in an invite-only beta, letting readers bring in entire collections without copying passages by hand",
+        "Built a **dual-model tagging pipeline** that processed **2,448 highlights in about 3 minutes and 23 seconds** using parallel batches",
+        "Evaluated AI-generated tags with **41 readers**, who found at least one relevant tag in **98.5% of 410 evaluations**",
         "Special thanks to Dr. Vikash Singh for guidance.",
       ],
       media: [
+        {
+          type: "image",
+          src: "/media/pgwhite/library-en.png",
+          alt: "Pigeon White’s English search interface with book filters and tagged passages.",
+          caption:
+            "Readers can combine filters to narrow a search, then explore related passages through the tags on each result.",
+          detail: "",
+        },
         {
           type: "video",
           src: "/media/pgwhite/demo.mp4",
           poster: "/media/pgwhite/demo-poster.jpg",
           alt: "A walkthrough of the Pigeon White quote library at pgwhitelib.com.",
           caption:
-            "A walkthrough of the quote library at pgwhitelib.com, including bilingual UI and multi-axis filtering.",
+            "The original library in action. Switch languages and combine filters to find a passage.",
+          detail: "",
+        },
+        {
+          type: "image",
+          src: "/media/pgwhite/reader-study-en.png",
+          alt: "An English translation of the study questionnaire showing a passage from Quo Vadis and suggested tags.",
+          caption:
+            "Readers selected the tags they felt fit each passage without seeing which model suggested them. They could also reject every suggestion.",
           detail: "",
         },
         {
           type: "image",
           src: "/media/pgwhite/slide-01.jpg",
           alt: "Pigeon White Library poster: a reader-centered, multi-dimensional quote database.",
-          caption: "Poster.",
+          caption: "The original project poster documents the search interface and database design before automated tagging.",
           detail: "",
         },
       ],
